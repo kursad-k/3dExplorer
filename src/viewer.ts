@@ -1,6 +1,7 @@
 import * as BABYLON from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import '@babylonjs/loaders/OBJ';
+import FBXLoader from 'babylonjs-fbx-loader';
 
 export interface LoadResult {
   success: boolean;
@@ -21,8 +22,13 @@ export class Viewer {
   private ground: BABYLON.AbstractMesh | null = null;
   private currentMeshes: BABYLON.AbstractMesh[] = [];
   private objectUrls: string[] = [];
+  private fileMap: Map<string, File> = new Map();
 
   async initialize(options: { canvas: HTMLCanvasElement }): Promise<void> {
+    if (FBXLoader && typeof FBXLoader === 'function') {
+      BABYLON.SceneLoader.RegisterPlugin(new FBXLoader());
+    }
+    
     this.engine = new BABYLON.Engine(options.canvas, true);
     this.scene = new BABYLON.Scene(this.engine);
     this.scene.clearColor = new BABYLON.Color4(0.1, 0.1, 0.1, 1);
@@ -60,7 +66,7 @@ export class Viewer {
     const modelFile = fileArray.find(f => this.isModelFile(f.name));
     
     if (!modelFile) {
-      return { success: false, message: 'No supported model file found. Supported: .glb, .gltf, .obj' };
+      return { success: false, message: 'No supported model file found. Supported: .glb, .gltf, .obj, .fbx' };
     }
 
     const fileSize = modelFile.size / (1024 * 1024);
@@ -70,12 +76,19 @@ export class Viewer {
 
     try {
       this.clearCurrentModel();
+      this.fileMap.clear();
+      
+      fileArray.forEach(file => {
+        this.fileMap.set(file.name.toLowerCase(), file);
+      });
+      
+      this.setupTextureLoader();
       
       const url = URL.createObjectURL(modelFile);
       this.objectUrls.push(url);
       
       const ext = '.' + modelFile.name.split('.').pop();
-      console.log('Loading model:', modelFile.name, 'extension:', ext);
+      console.log('Loading model:', modelFile.name, 'extension:', ext, 'with', fileArray.length, 'files');
       
       const result = await BABYLON.SceneLoader.ImportMeshAsync("", url, "", this.scene, undefined, ext);
       
@@ -133,13 +146,39 @@ export class Viewer {
     this.clearCurrentModel();
     this.objectUrls.forEach(url => URL.revokeObjectURL(url));
     this.objectUrls = [];
+    this.fileMap.clear();
     this.scene?.dispose();
     this.engine?.dispose();
   }
 
   private isModelFile(filename: string): boolean {
     const ext = filename.toLowerCase().split('.').pop();
-    return ['glb', 'gltf', 'obj'].includes(ext || '');
+    return ['glb', 'gltf', 'obj', 'fbx'].includes(ext || '');
+  }
+
+  private setupTextureLoader(): void {
+    if (!this.scene) return;
+    
+    const originalLoad = BABYLON.Texture.prototype.loadTexture;
+    const fileMap = this.fileMap;
+    const objectUrls = this.objectUrls;
+    
+    BABYLON.Texture.prototype.loadTexture = function(this: BABYLON.Texture, ...args: any[]) {
+      const url = this.url;
+      if (url && !url.startsWith('blob:') && !url.startsWith('data:') && !url.startsWith('http')) {
+        const filename = url.split('/').pop()?.split('\\').pop()?.toLowerCase();
+        if (filename && fileMap.has(filename)) {
+          const file = fileMap.get(filename);
+          if (file) {
+            const blobUrl = URL.createObjectURL(file);
+            objectUrls.push(blobUrl);
+            this.url = blobUrl;
+            console.log('Mapped texture:', filename, 'to blob:', blobUrl);
+          }
+        }
+      }
+      return originalLoad.apply(this, args);
+    };
   }
 
   private clearCurrentModel(): void {
