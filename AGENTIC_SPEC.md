@@ -4,6 +4,29 @@ Last updated: 2025-11-08
 
 This document captures the agentic specification for a small TypeScript web project that lets a user drag-and-drop a 3D model into the browser and inspect it with PBR rendering using Babylon.js. It is intended to be a developer-facing specification: it defines goals, UX flows, data shapes, acceptance criteria, file layout, API contracts, edge cases, dev setup and verification plan.
 
+## Code Quality Principles
+
+- Write minimal, focused code that solves the problem directly
+- Follow language-specific conventions and style guides
+- Keep functions small and single-purpose
+- Use meaningful names for variables, functions, and classes
+- Avoid code duplication through reusable abstractions
+- Handle errors explicitly and gracefully
+- Document complex logic with inline comments
+- Remove dead code and unused dependencies
+
+
+## User Experience Consistency
+
+- Maintain consistent UI patterns across features
+- Provide clear feedback for user actions
+- Use consistent terminology and messaging
+- Ensure accessibility standards are met
+- Design for mobile and desktop experiences
+- Handle loading and error states gracefully
+- Validate user input with helpful error messages
+  
+
 ## High-level goals
 
 - Provide a minimal, robust in-browser 3D viewer powered by Babylon.js and TypeScript.
