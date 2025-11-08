@@ -1,0 +1,175 @@
+import * as BABYLON from '@babylonjs/core';
+import '@babylonjs/loaders/glTF';
+import '@babylonjs/loaders/OBJ';
+
+export interface LoadResult {
+  success: boolean;
+  message?: string;
+  metadata?: {
+    meshes: number;
+    materials: number;
+    textures: number;
+    fileName?: string;
+  };
+}
+
+export class Viewer {
+  private engine: BABYLON.Engine | null = null;
+  private scene: BABYLON.Scene | null = null;
+  private camera: BABYLON.ArcRotateCamera | null = null;
+  private light: BABYLON.HemisphericLight | null = null;
+  private ground: BABYLON.AbstractMesh | null = null;
+  private currentMeshes: BABYLON.AbstractMesh[] = [];
+  private objectUrls: string[] = [];
+
+  async initialize(options: { canvas: HTMLCanvasElement }): Promise<void> {
+    this.engine = new BABYLON.Engine(options.canvas, true);
+    this.scene = new BABYLON.Scene(this.engine);
+    this.scene.clearColor = new BABYLON.Color4(0.1, 0.1, 0.1, 1);
+    
+    this.camera = new BABYLON.ArcRotateCamera("camera", -Math.PI / 2, Math.PI / 2.5, 10, BABYLON.Vector3.Zero(), this.scene);
+    this.camera.attachControl(options.canvas, true);
+    this.camera.lowerRadiusLimit = 0.1;
+    this.camera.wheelPrecision = 50;
+    this.camera.minZ = 0.1;
+    
+    this.light = new BABYLON.HemisphericLight("light", new BABYLON.Vector3(0, 1, 0), this.scene);
+    this.light.intensity = 1;
+    
+    this.ground = BABYLON.MeshBuilder.CreateGround("ground", { size: 20 }, this.scene);
+    const groundMaterial = new BABYLON.StandardMaterial("groundMat", this.scene);
+    groundMaterial.diffuseColor = new BABYLON.Color3(0.2, 0.2, 0.2);
+    this.ground.material = groundMaterial;
+    this.ground.position.y = -0.01;
+    
+    this.engine.runRenderLoop(() => {
+      this.scene?.render();
+    });
+    
+    window.addEventListener('resize', () => {
+      this.engine?.resize();
+    });
+  }
+
+  async loadFiles(files: FileList | File[]): Promise<LoadResult> {
+    if (!this.scene) {
+      return { success: false, message: 'Viewer not initialized' };
+    }
+
+    const fileArray = Array.from(files);
+    const modelFile = fileArray.find(f => this.isModelFile(f.name));
+    
+    if (!modelFile) {
+      return { success: false, message: 'No supported model file found. Supported: .glb, .gltf, .obj' };
+    }
+
+    const fileSize = modelFile.size / (1024 * 1024);
+    if (fileSize > 200) {
+      console.warn(`Large file detected: ${fileSize.toFixed(2)} MB`);
+    }
+
+    try {
+      this.clearCurrentModel();
+      
+      const url = URL.createObjectURL(modelFile);
+      this.objectUrls.push(url);
+      
+      console.log('Loading model from:', url);
+      
+      const result = await BABYLON.SceneLoader.ImportMeshAsync("", "", url, this.scene);
+      
+      console.log('Model loaded, meshes:', result.meshes.length);
+      
+      this.currentMeshes = result.meshes.filter(m => m.name !== 'ground' && m.name !== '__root__');
+      
+      if (this.currentMeshes.length > 0) {
+        this.frameModel(this.currentMeshes);
+      } else if (result.meshes.length > 0) {
+        this.currentMeshes = result.meshes;
+        this.frameModel(result.meshes);
+      }
+      
+      const materials = this.scene.materials.filter(m => m.name !== 'groundMat').length;
+      const textures = this.scene.textures.length;
+      
+      return {
+        success: true,
+        metadata: {
+          meshes: this.currentMeshes.length,
+          materials,
+          textures,
+          fileName: modelFile.name
+        }
+      };
+    } catch (error) {
+      console.error('Load error:', error);
+      return { 
+        success: false, 
+        message: `Failed to load ${modelFile.name}. Try exporting as glTF/GLB.` 
+      };
+    }
+  }
+
+  setEnvironmentIntensity(intensity: number): void {
+    if (this.light) {
+      this.light.intensity = intensity;
+    }
+  }
+
+  toggleGround(visible: boolean): void {
+    if (this.ground) {
+      this.ground.setEnabled(visible);
+    }
+  }
+
+  resetCamera(): void {
+    if (this.camera && this.currentMeshes.length > 0) {
+      this.frameModel(this.currentMeshes);
+    }
+  }
+
+  dispose(): void {
+    this.clearCurrentModel();
+    this.objectUrls.forEach(url => URL.revokeObjectURL(url));
+    this.objectUrls = [];
+    this.scene?.dispose();
+    this.engine?.dispose();
+  }
+
+  private isModelFile(filename: string): boolean {
+    const ext = filename.toLowerCase().split('.').pop();
+    return ['glb', 'gltf', 'obj'].includes(ext || '');
+  }
+
+  private clearCurrentModel(): void {
+    this.currentMeshes.forEach(mesh => {
+      mesh.dispose();
+    });
+    this.currentMeshes = [];
+  }
+
+  private frameModel(meshes: BABYLON.AbstractMesh[]): void {
+    if (!this.camera || meshes.length === 0) return;
+    
+    let min = new BABYLON.Vector3(Infinity, Infinity, Infinity);
+    let max = new BABYLON.Vector3(-Infinity, -Infinity, -Infinity);
+    
+    meshes.forEach(mesh => {
+      if (mesh.getTotalVertices() > 0) {
+        const bounds = mesh.getBoundingInfo().boundingBox;
+        min = BABYLON.Vector3.Minimize(min, bounds.minimumWorld);
+        max = BABYLON.Vector3.Maximize(max, bounds.maximumWorld);
+      }
+    });
+    
+    const center = BABYLON.Vector3.Center(min, max);
+    const size = max.subtract(min).length();
+    
+    if (size > 0) {
+      this.camera.setTarget(center);
+      this.camera.radius = Math.max(size * 1.5, 1);
+    }
+    
+    console.log('Camera framed - center:', center, 'radius:', this.camera.radius);
+  }
+}

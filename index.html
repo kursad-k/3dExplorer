@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Model Viewer</title>
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="renderCanvas"></canvas>
+    <div id="dropZone" class="drop-zone">
+      <p>Drop a 3D model here (.glb, .gltf, .obj)</p>
+      <input type="file" id="fileInput" accept=".glb,.gltf,.obj,.mtl" multiple />
+    </div>
+    <div id="controls" class="controls">
+      <button id="resetCamera">Reset Camera (R)</button>
+      <label>
+        Environment: <input type="range" id="envIntensity" min="0" max="2" step="0.1" value="1" />
+      </label>
+      <label>
+        <input type="checkbox" id="toggleGround" checked /> Ground
+      </label>
+    </div>
+    <div id="info" class="info"></div>
+    <div id="loading" class="loading hidden">Loading...</div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
