@@ -1,7 +1,7 @@
 import * as BABYLON from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import '@babylonjs/loaders/OBJ';
-import * as FBXLoaderModule from 'babylonjs-fbx-loader';
+import { FBXLoader } from 'babylonjs-fbx-loader';
 
 export interface LoadResult {
   success: boolean;
@@ -25,16 +25,8 @@ export class Viewer {
   private fileMap: Map<string, File> = new Map();
 
   async initialize(options: { canvas: HTMLCanvasElement }): Promise<void> {
-    try {
-      const FBXLoader = (FBXLoaderModule as any).default || (FBXLoaderModule as any).FBXFileLoader || FBXLoaderModule;
-      if (FBXLoader) {
-        const loaderInstance = new FBXLoader();
-        BABYLON.SceneLoader.RegisterPlugin(loaderInstance);
-        console.log('FBX loader registered:', loaderInstance);
-      }
-    } catch (e) {
-      console.warn('FBX loader not available:', e);
-    }
+    BABYLON.SceneLoader.RegisterPlugin(new FBXLoader());
+    console.log('FBX loader registered');
     
     this.engine = new BABYLON.Engine(options.canvas, true);
     this.scene = new BABYLON.Scene(this.engine);
