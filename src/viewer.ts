@@ -74,9 +74,10 @@ export class Viewer {
       const url = URL.createObjectURL(modelFile);
       this.objectUrls.push(url);
       
-      console.log('Loading model from:', url);
+      const ext = '.' + modelFile.name.split('.').pop();
+      console.log('Loading model:', modelFile.name, 'extension:', ext);
       
-      const result = await BABYLON.SceneLoader.ImportMeshAsync("", "", url, this.scene);
+      const result = await BABYLON.SceneLoader.ImportMeshAsync("", url, "", this.scene, undefined, ext);
       
       console.log('Model loaded, meshes:', result.meshes.length);
       
