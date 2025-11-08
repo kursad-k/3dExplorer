@@ -11,6 +11,9 @@ export interface LoadResult {
     materials: number;
     textures: number;
     fileName?: string;
+    vertices: number;
+    faces: number;
+    uvMaps: number;
   };
 }
 
@@ -105,13 +108,26 @@ export class Viewer {
       const materials = this.scene.materials.filter(m => m.name !== 'groundMat').length;
       const textures = this.scene.textures.length;
       
+      let totalVertices = 0;
+      let totalFaces = 0;
+      let uvMaps = 0;
+      
+      this.currentMeshes.forEach(mesh => {
+        totalVertices += mesh.getTotalVertices();
+        totalFaces += mesh.getTotalIndices() / 3;
+        if (mesh.getVerticesData(BABYLON.VertexBuffer.UVKind)) uvMaps++;
+      });
+      
       return {
         success: true,
         metadata: {
           meshes: this.currentMeshes.length,
           materials,
           textures,
-          fileName: modelFile.name
+          fileName: modelFile.name,
+          vertices: Math.floor(totalVertices),
+          faces: Math.floor(totalFaces),
+          uvMaps
         }
       };
     } catch (error) {

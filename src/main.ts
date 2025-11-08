@@ -94,8 +94,11 @@ class App {
         this.info.innerHTML = `
           <strong>${result.metadata.fileName}</strong><br>
           Meshes: ${result.metadata.meshes}<br>
+          Vertices: ${result.metadata.vertices?.toLocaleString()}<br>
+          Faces: ${result.metadata.faces?.toLocaleString()}<br>
           Materials: ${result.metadata.materials}<br>
-          Textures: ${result.metadata.textures}
+          Textures: ${result.metadata.textures}<br>
+          UV Maps: ${result.metadata.uvMaps}
         `;
       } else {
         console.error('Load failed:', result.message);
