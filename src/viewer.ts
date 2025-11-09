@@ -38,8 +38,21 @@ export class Viewer {
     this.camera = new BABYLON.ArcRotateCamera("camera", -Math.PI / 2, Math.PI / 2.5, 10, BABYLON.Vector3.Zero(), this.scene);
     this.camera.attachControl(options.canvas, true);
     this.camera.lowerRadiusLimit = 0.1;
-    this.camera.wheelPrecision = 50;
+    this.camera.wheelPrecision = 1;
+    this.camera.wheelDeltaPercentage = 0.01;
     this.camera.minZ = 0.1;
+    this.camera.panningSensibility = 50;
+    this.camera.angularSensibilityX = 1000;
+    this.camera.angularSensibilityY = 1000;
+    
+    this.camera.keysUp.push(87);    // W
+    this.camera.keysDown.push(83);  // S
+    this.camera.keysLeft.push(65);  // A
+    this.camera.keysRight.push(68); // D
+    this.camera.keysUp.push(38);    // Arrow Up
+    this.camera.keysDown.push(40);  // Arrow Down
+    this.camera.keysLeft.push(37);  // Arrow Left
+    this.camera.keysRight.push(39); // Arrow Right
     
     this.light = new BABYLON.HemisphericLight("light", new BABYLON.Vector3(0, 1, 0), this.scene);
     this.light.intensity = 1;
@@ -154,6 +167,18 @@ export class Viewer {
   resetCamera(): void {
     if (this.camera && this.currentMeshes.length > 0) {
       this.frameModel(this.currentMeshes);
+    }
+  }
+
+  zoomIn(): void {
+    if (this.camera) {
+      this.camera.radius *= 0.9;
+    }
+  }
+
+  zoomOut(): void {
+    if (this.camera) {
+      this.camera.radius *= 1.1;
     }
   }
 

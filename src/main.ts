@@ -68,13 +68,19 @@ class App {
     document.addEventListener('keydown', (e) => {
       switch (e.key.toLowerCase()) {
         case 'r':
+        case 'f':
           this.viewer.resetCamera();
           break;
         case 'h':
           document.getElementById('controls')?.classList.toggle('hidden');
           break;
-        case 'f':
-          this.viewer.resetCamera();
+        case '=':
+        case '+':
+          this.viewer.zoomIn();
+          break;
+        case '-':
+        case '_':
+          this.viewer.zoomOut();
           break;
       }
     });

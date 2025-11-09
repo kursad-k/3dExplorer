@@ -35,17 +35,19 @@ npm run build
 
 ## Supported Formats
 
-- **glTF/GLB** (primary): Full PBR material support with embedded or external textures
+- **glTF/GLB**: Full PBR material support with embedded or external textures
 - **OBJ**: Basic geometry support with optional MTL materials
+- **FBX**: Full support with textures
 
 ## Controls
 
 - **Mouse**: Left-click drag to rotate, right-click drag to pan, scroll to zoom
 - **Touch**: One finger to rotate, two fingers to zoom/pan
 - **Keyboard**:
-  - `R` - Reset camera
+  - `W/A/S/D` or `Arrow Keys` - Pan camera
+  - `+/-` - Zoom in/out
+  - `R` or `F` - Reset camera / Frame model
   - `H` - Toggle UI visibility
-  - `F` - Frame model (zoom to fit)
 
 ## Tech Stack
 
