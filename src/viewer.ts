@@ -26,6 +26,8 @@ export class Viewer {
   private currentMeshes: BABYLON.AbstractMesh[] = [];
   private objectUrls: string[] = [];
   private fileMap: Map<string, File> = new Map();
+  private modelSize: number = 1;
+  private userSpeedMultiplier: number = 1;
 
   async initialize(options: { canvas: HTMLCanvasElement }): Promise<void> {
     BABYLON.SceneLoader.RegisterPlugin(new FBXLoader());
@@ -158,6 +160,22 @@ export class Viewer {
     }
   }
 
+  setCameraSpeed(multiplier: number): void {
+    this.userSpeedMultiplier = multiplier;
+    this.updateCameraSensitivity();
+  }
+
+  private updateCameraSensitivity(): void {
+    if (!this.camera) return;
+    
+    const baseMultiplier = Math.max(this.modelSize / 10, 0.1);
+    const finalMultiplier = baseMultiplier * this.userSpeedMultiplier;
+    
+    this.camera.panningSensibility = 1000 / finalMultiplier;
+    this.camera.angularSensibilityX = 2000 / this.userSpeedMultiplier;
+    this.camera.angularSensibilityY = 2000 / this.userSpeedMultiplier;
+  }
+
   toggleGround(visible: boolean): void {
     if (this.ground) {
       this.ground.setEnabled(visible);
@@ -246,10 +264,12 @@ export class Viewer {
     const size = max.subtract(min).length();
     
     if (size > 0) {
+      this.modelSize = size;
       this.camera.setTarget(center);
       this.camera.radius = Math.max(size * 1.5, 1);
+      this.updateCameraSensitivity();
     }
     
-    console.log('Camera framed - center:', center, 'radius:', this.camera.radius);
+    console.log('Camera framed - center:', center, 'radius:', this.camera.radius, 'size:', size);
   }
 }

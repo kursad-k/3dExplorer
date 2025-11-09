@@ -59,6 +59,12 @@ class App {
       this.viewer.setEnvironmentIntensity(parseFloat(target.value));
     });
 
+    const speedSlider = document.getElementById('cameraSpeed') as HTMLInputElement;
+    speedSlider?.addEventListener('input', (e) => {
+      const target = e.target as HTMLInputElement;
+      this.viewer.setCameraSpeed(parseFloat(target.value));
+    });
+
     const groundToggle = document.getElementById('toggleGround') as HTMLInputElement;
     groundToggle?.addEventListener('change', (e) => {
       const target = e.target as HTMLInputElement;
