@@ -11,6 +11,10 @@ A minimal, robust in-browser 3D viewer powered by Babylon.js and TypeScript.
 - Keyboard shortcuts (R: reset camera, H: toggle UI, F: frame model)
 - Touch support for mobile devices
 
+
+!["sample"](screenshot.png)
+
+
 ## Quick Start
 
 1. Install dependencies:
